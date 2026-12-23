@@ -1,0 +1,31 @@
+{
+  "repository": "godotengine/godot",
+  "tag": "4.8-stable",
+  "platforms": {
+    "linux-x64": {
+      "asset": "Godot_v4.8-stable_mono_linux_x86_64.zip",
+      "executable": "Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64",
+      "sha512": "1f1c74707951bb597000bdeaabf5b2ce3df30db558abb5c6a8acd626893bd2cce17b53bca544e1f5ef7431e24670195220e77c236cf4c6eb84e07b0dd337ca6c"
+    },
+    "linux-arm64": {
+      "asset": "Godot_v4.8-stable_mono_linux_arm64.zip",
+      "executable": "Godot_v4.8-stable_mono_linux_arm64/Godot_v4.8-stable_mono_linux.arm64",
+      "sha512": "2f1af318aaaceefc5e2e374bb506c2edc73488b89632a5f05875d1b5c071536be4ad5c5ed8881b4b557f972587ac27a606bef48167b074fb19be6690be93fd6d"
+    },
+    "win-x64": {
+      "asset": "Godot_v4.8-stable_mono_win64.zip",
+      "executable": "Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64.exe",
+      "sha512": "949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79"
+    },
+    "osx-x64": {
+      "asset": "Godot_v4.8-stable_mono_macos.x86_64.zip",
+      "executable": "Godot_mono.app/Contents/MacOS/Godot",
+      "sha512": "8ccd66d914261b497b1c8d763cac8e622ff9acf8731c470d6160e2c56c8b960449df8b710374200084f2cfd4424c1f63d87183e7919709c2a4df825a7e48c496"
+    },
+    "osx-arm64": {
+      "asset": "Godot_v4.8-stable_mono_macos.arm64.zip",
+      "executable": "Godot_mono.app/Contents/MacOS/Godot",
+      "sha512": "bc0f45b37ae5ba971d2d679f6094801ed7dce044e8fe83d09079fc2d4ab5b0263a22b642e5a55c57ba5922b18028d0e52f60c13b9355bbcd8de11cf65961ef11"
+    }
+  }
+}
