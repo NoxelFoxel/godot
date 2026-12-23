@@ -332,6 +332,9 @@ void RendererViewport::_draw_3d(Viewport *p_viewport) {
 	}
 
 	float screen_mesh_lod_threshold = p_viewport->mesh_lod_threshold / float(p_viewport->size.width);
+	if (p_viewport->render_buffers.is_valid()) {
+		p_viewport->render_buffers->sdfgi_origin_offset = p_viewport->sdfgi_origin_offset;
+	}
 	RSG::scene->render_camera(p_viewport->render_buffers, p_viewport->camera, p_viewport->scenario, p_viewport->self, p_viewport->internal_size, p_viewport->jitter_phase_count, screen_mesh_lod_threshold, p_viewport->shadow_atlas, p_viewport->window_output_max_value, &p_viewport->render_info);
 
 	RENDER_TIMESTAMP("< Render 3D Scene");
@@ -1396,6 +1399,13 @@ void RendererViewport::viewport_set_canvas_stacking(RID p_viewport, RID p_canvas
 	ERR_FAIL_COND(!viewport->canvas_map.has(p_canvas));
 	viewport->canvas_map[p_canvas].layer = p_layer;
 	viewport->canvas_map[p_canvas].sublayer = p_sublayer;
+}
+
+void RendererViewport::viewport_set_sdfgi_origin_offset(RID p_viewport, const Vector3 &p_offset) {
+	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
+	ERR_FAIL_NULL(viewport);
+	ERR_FAIL_COND(!p_offset.is_finite());
+	viewport->sdfgi_origin_offset = p_offset;
 }
 
 void RendererViewport::viewport_set_positional_shadow_atlas_size(RID p_viewport, int p_size, bool p_16_bits) {

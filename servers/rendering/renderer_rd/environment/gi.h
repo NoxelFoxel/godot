@@ -643,6 +643,10 @@ public:
 		int upscale_jfa_uniform_set_index;
 		RID occlusion_uniform_set;
 
+		// Absolute translation of scene coordinates from the stationary probe grid.
+		Vector3 origin_offset;
+		Vector3 scaled_origin_offset() const { return origin_offset * Vector3(1, y_mult, 1); }
+
 		uint32_t cascade_size = 128;
 
 		LocalVector<Cascade> cascades;

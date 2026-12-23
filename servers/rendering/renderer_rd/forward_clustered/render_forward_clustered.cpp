@@ -4198,11 +4198,14 @@ void RenderForwardClustered::sdfgi_update(const Ref<RenderSceneBuffers> &p_rende
 
 	if (sdfgi.is_null()) {
 		// re-create
-		sdfgi = gi.create_sdfgi(p_environment, p_world_position, requested_history_size);
+		sdfgi = gi.create_sdfgi(p_environment, p_world_position - rb->sdfgi_origin_offset, requested_history_size);
+		sdfgi->origin_offset = rb->sdfgi_origin_offset;
 		rb->set_custom_data(RB_SCOPE_SDFGI, sdfgi);
 	} else {
 		//check for updates
-		sdfgi->update(p_environment, p_world_position);
+		// Retain grid indices, probe history and occlusion parity across an origin shift.
+		sdfgi->origin_offset = rb->sdfgi_origin_offset;
+		sdfgi->update(p_environment, p_world_position - sdfgi->origin_offset);
 	}
 }
 

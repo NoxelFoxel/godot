@@ -105,6 +105,7 @@ protected:
 
 public:
 	RenderSceneBuffers() {}
+	Vector3 sdfgi_origin_offset;
 	virtual ~RenderSceneBuffers() {}
 
 	virtual void configure(const RenderSceneBuffersConfiguration *p_config) = 0;
