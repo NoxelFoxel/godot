@@ -17,11 +17,6 @@
       "executable": "Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64.exe",
       "sha512": "949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79"
     },
-    "osx-x64": {
-      "asset": "Godot_v4.8-stable_mono_macos.x86_64.zip",
-      "executable": "Godot_mono.app/Contents/MacOS/Godot",
-      "sha512": "8ccd66d914261b497b1c8d763cac8e622ff9acf8731c470d6160e2c56c8b960449df8b710374200084f2cfd4424c1f63d87183e7919709c2a4df825a7e48c496"
-    },
     "osx-arm64": {
       "asset": "Godot_v4.8-stable_mono_macos.arm64.zip",
       "executable": "Godot_mono.app/Contents/MacOS/Godot",

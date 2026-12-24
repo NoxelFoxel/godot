@@ -126,27 +126,23 @@ def package(rid, native, archive):
 
 
 def manifest(tag, repository):
-    match = re.fullmatch(r"4\.8-stable-vikingr\.[1-9][0-9]*(?:-(osx-x64|osx-arm64))?", tag)
+    match = re.fullmatch(r"4\.8-stable-vikingr\.[1-9][0-9]*", tag)
     if not match:
         raise ValueError("Expected a release tag such as 4.8-stable-vikingr.1")
     release = {"repository": repository, "tag": tag, "platforms": {}}
     sums = []
-    mac = match.group(1)
-    targets = (mac,) if mac else ("linux-x64", "linux-arm64", "win-x64")
-    expected = set(targets)
-    if not mac:
-        expected.add("templates")
-        archive = DIST / "templates.zip"
-        if not archive.is_file():
-            raise ValueError("Missing patched export templates")
-        check_bundle(archive)
-        checksum = digest(archive)
-        release["templates"] = dict(asset=archive.name, sha512=checksum)
-        sums.append(f"{checksum}  {archive.name}\n")
+    targets = BASE["platforms"]
+    expected = set(targets) | {"templates"}
+    archive = DIST / "templates.zip"
+    if not archive.is_file():
+        raise ValueError("Missing patched export templates")
+    check_bundle(archive)
+    checksum = digest(archive)
+    release["templates"] = dict(asset=archive.name, sha512=checksum)
+    sums.append(f"{checksum}  {archive.name}\n")
     if {p.stem for p in DIST.glob("*.zip")} != expected:
-        raise ValueError(f"Expected exactly these editor archives for {tag}: {targets}")
-    for rid in targets:
-        spec = BASE["platforms"][rid]
+        raise ValueError(f"Expected exactly these editor archives for {tag}: {sorted(expected)}")
+    for rid, spec in targets.items():
         archive = DIST / f"{rid}.zip"
         with zipfile.ZipFile(archive) as package_zip:
             package_zip.getinfo(spec["executable"])
@@ -154,8 +150,7 @@ def manifest(tag, repository):
         release["platforms"][rid] = dict(asset=archive.name, executable=spec["executable"], sha512=checksum)
         sums.append(f"{checksum}  {archive.name}\n")
     (DIST / "SHA512SUMS").write_text("".join(sums))
-    pin = f"engine-{mac}.json" if mac else "engine.json"
-    (DIST / pin).write_text(json.dumps(release, indent=2) + "\n")
+    (DIST / "engine.json").write_text(json.dumps(release, indent=2) + "\n")
 
 
 if __name__ == "__main__":

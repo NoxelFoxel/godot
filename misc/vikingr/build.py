@@ -18,7 +18,6 @@ TARGETS = {
     "linux-x64": ("linuxbsd", "x86_64", ["CC=x86_64-linux-gnu-gcc", "CXX=x86_64-linux-gnu-g++", "LINK=x86_64-linux-gnu-g++"]),
     "linux-arm64": ("linuxbsd", "arm64", []),
     "win-x64": ("windows", "x86_64", ["use_mingw=yes", "use_llvm=yes", "d3d12=yes"]),
-    "osx-x64": ("macos", "x86_64", ["metal=no"]),
     "osx-arm64": ("macos", "arm64", []),
 }
 
@@ -59,7 +58,7 @@ def moltenvk(cache):
     folder.mkdir(parents=True, exist_ok=True)
     run("tar", "-xf", archive, "-C", folder)
     sdk = folder.resolve() / "MoltenVK/MoltenVK/static/MoltenVK.xcframework"
-    run("lipo", sdk / "macos-arm64_x86_64/libMoltenVK.a", "-verify_arch", "x86_64", "arm64")
+    run("lipo", sdk / "macos-arm64_x86_64/libMoltenVK.a", "-verify_arch", "arm64")
     return f"vulkan_sdk_path={sdk}"
 
 
@@ -97,8 +96,6 @@ def toolchain(cache, name, url, algorithm, checksum):
 
 def prepare(rid, cache):
     if rid.startswith("osx"):
-        if rid == "osx-x64":
-            run("arch", "-x86_64", "/usr/bin/true")
         run("dotnet", "--version")
         for dep in ("angle", "accesskit"):
             run(sys.executable, f"misc/scripts/install_{dep}.py")

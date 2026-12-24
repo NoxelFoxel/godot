@@ -54,8 +54,6 @@ class BuildTests(unittest.TestCase):
                     self.assertIn("target=template_release", args)
                 else:
                     template.assert_not_called()
-                if rid == "osx-x64":
-                    self.assertIn("metal=no", args)
                 self.assertEqual(package.call_args.args[0], rid)
 
     def test_cached_download_requires_valid_digest(self):

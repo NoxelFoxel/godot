@@ -20,22 +20,7 @@ class ManifestTests(unittest.TestCase):
             with zipfile.ZipFile(self.dist / f"{rid}.zip", "w") as archive:
                 archive.writestr(release.BASE["platforms"][rid]["executable"], b"editor")
 
-    def verify(self, suffix, targets):
-        tag = "4.8-stable-vikingr.5" + suffix
-        release.manifest(tag, "NoxelFoxel/godot")
-        pin = json.loads((self.dist / f"engine{suffix}.json").read_text())
-        self.assertEqual(pin["tag"], tag)
-        self.assertEqual(set(pin["platforms"]), set(targets))
-        sums = (self.dist / "SHA512SUMS").read_text().splitlines()
-        self.assertEqual(len(sums), len(targets) + int(not suffix))
-        if not suffix:
-            self.assertEqual(pin["templates"]["sha512"], release.digest(self.dist / "templates.zip"))
-        for rid in targets:
-            checksum = release.digest(self.dist / f"{rid}.zip")
-            self.assertEqual(pin["platforms"][rid]["sha512"], checksum)
-            self.assertIn(f"{checksum}  {rid}.zip", sums)
-
-    def test_desktop_requires_windows_and_linux_only(self):
+    def test_complete_release(self):
         self.build("linux-x64", "linux-arm64")
         with self.assertRaises(ValueError):
             release.manifest("4.8-stable-vikingr.5", "NoxelFoxel/godot")
@@ -53,17 +38,25 @@ class ManifestTests(unittest.TestCase):
         for mode in ("debug", "release"):
             release.template("win-x64", mode, win)
             release.template("linux-x64", mode, linux)
-        self.verify("", ["win-x64", "linux-x64", "linux-arm64"])
-
-    def test_intel_mac_alone(self):
-        self.build("osx-x64")
-        self.verify("-osx-x64", ["osx-x64"])
-
-    def test_apple_silicon_alone(self):
+        tag = "4.8-stable-vikingr.5"
+        with self.assertRaisesRegex(ValueError, "Expected exactly"):
+            release.manifest(tag, "NoxelFoxel/godot")
         self.build("osx-arm64")
-        with self.assertRaises(ValueError):
-            release.manifest("4.8-stable-vikingr.5-osx-x64", "NoxelFoxel/godot")
-        self.verify("-osx-arm64", ["osx-arm64"])
+        release.manifest(tag, "NoxelFoxel/godot")
+        pin = json.loads((self.dist / "engine.json").read_text())
+        self.assertEqual(pin["tag"], tag)
+        self.assertEqual(set(pin["platforms"]), {"linux-x64", "linux-arm64", "win-x64", "osx-arm64"})
+        sums = (self.dist / "SHA512SUMS").read_text().splitlines()
+        self.assertEqual(len(sums), 5)
+        for rid in [*release.BASE["platforms"], "templates"]:
+            checksum = release.digest(self.dist / f"{rid}.zip")
+            package = pin["templates"] if rid == "templates" else pin["platforms"][rid]
+            self.assertEqual(package["sha512"], checksum)
+            self.assertIn(f"{checksum}  {rid}.zip", sums)
+
+    def test_reject_platform_tag(self):
+        with self.assertRaisesRegex(ValueError, "Expected a release tag"):
+            release.manifest("4.8-stable-vikingr.5-osx-arm64", "NoxelFoxel/godot")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,6 @@ exec 3>&1 1>&2
 [[ "$(uname -sm)" == "Darwin arm64" ]] || { echo "Expected an Apple Silicon agent" >&2; exit 1; }
 case "$1" in
     osx-arm64) sdk_sha=4930fde3d05c805ea811953d18fdad639dc5b06d865a24a5cbfa19552ec136b5cd30795d73c9cac5df4ec7e3f8c9236df154d2edb3ee3adbee0156f674cf4543 ;;
-    osx-x64) sdk_sha=7bfabbb3225bf94932bbc22e2bd736b4198c4411845de25e0f20c890acc018d3748932e243110a378d328e4fef46869e484d74078b180fbf596f5ded22db77e5 ;;
     *) exit 2 ;;
 esac
 tools="$HOME/.cache/vikingr-engine/tools-v1"
