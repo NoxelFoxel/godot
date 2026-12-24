@@ -1,0 +1,15 @@
+minimumLimaVersion: 2.3.1
+vmType: vz
+arch: aarch64
+base:
+- template:_images/ubuntu-24.04
+cpus: 5
+memory: 8GiB
+disk: 40GiB
+# Only stream tracked source in and the release archives out.
+mounts: []
+containerd:
+  system: false
+  user: false
+ssh:
+  forwardAgent: false

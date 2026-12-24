@@ -29,23 +29,31 @@ class BuildTests(unittest.TestCase):
 
     def test_all_build_commands(self):
         for rid, (target, arch, _) in build.TARGETS.items():
-            system = {"linuxbsd": "Linux", "macos": "Darwin", "windows": "Windows"}[target]
-            cpu = "arm64" if system == "Darwin" else arch
+            system = "Darwin" if target == "macos" else "Linux"
+            cpu = "arm64" if system == "Darwin" else "aarch64"
             with self.subTest(rid=rid), ExitStack() as stack:
                 stack.enter_context(patch.object(build.platform, "system", return_value=system))
                 stack.enter_context(patch.object(build.platform, "machine", return_value=cpu))
                 run = stack.enter_context(patch.object(build, "run"))
                 stack.enter_context(patch.object(build, "download"))
-                stack.enter_context(patch.object(build, "moltenvk", return_value="vulkan_sdk_path=test"))
+                stack.enter_context(patch.object(build, "prepare", return_value=[]))
+                template = stack.enter_context(patch.object(build.release, "template"))
+                stack.enter_context(patch.object(build.shutil, "rmtree"))
                 package = stack.enter_context(patch.object(build.release, "package"))
                 build.build(rid)
                 args = run.call_args.args
                 self.assertIn(f"arch={arch}", args)
                 self.assertIn(f"platform={target}", args)
                 if rid == "win-x64":
-                    self.assertIn("msvc_version=14.5", args)
-                if system == "Darwin":
-                    self.assertIn("vulkan=yes", args)
+                    self.assertIn("use_llvm=yes", args)
+                    self.assertTrue(str(package.call_args.args[1]).endswith(".llvm.mono.exe"))
+                if rid == "linux-x64":
+                    self.assertIn("CXX=x86_64-linux-gnu-g++", args)
+                if rid in ("linux-x64", "win-x64"):
+                    self.assertEqual([c.args[1] for c in template.call_args_list], ["debug", "release"])
+                    self.assertIn("target=template_release", args)
+                else:
+                    template.assert_not_called()
                 if rid == "osx-x64":
                     self.assertIn("metal=no", args)
                 self.assertEqual(package.call_args.args[0], rid)
@@ -62,7 +70,7 @@ class BuildTests(unittest.TestCase):
                 build.download("unused", asset, "sha512", digest)
 
     def test_wrong_agent_rejected(self):
-        with patch.object(build.platform, "system", return_value="Linux"), self.assertRaises(RuntimeError):
+        with patch.object(build.platform, "system", return_value="Darwin"), self.assertRaises(RuntimeError):
             build.build("win-x64")
 
 

@@ -43,6 +43,50 @@ func _initialize():
             raise RuntimeError("Editor did not complete the SDFGI smoke test")
 
 
+def check_binary(path, windows, engine=True):
+    with path.open("rb") as stream:
+        header = stream.read(64)
+        if windows:
+            stream.seek(int.from_bytes(header[60:64], "little"))
+            valid = header.startswith(b"MZ") and stream.read(6) == b"PE\0\0\x64\x86"
+        else:
+            valid = header.startswith(b"\x7fELF\x02\x01") and header[18:20] == b"\x3e\0"
+    if not valid:
+        raise ValueError(f"Wrong executable architecture: {path}")
+    if engine:
+        data = path.read_bytes()
+        if b"viewport_set_sdfgi_origin_offset" not in data or b"CSharpScript" not in data:
+            raise ValueError(f"Missing Vikingr .NET engine symbols: {path}")
+
+
+DLLS = ("D3D12Core", "d3d12SDKLayers")
+
+
+def template(rid, mode, native):
+    windows = rid == "win-x64"
+    check_binary(native, windows)
+    name = f"windows_{mode}_x86_64.exe" if windows else f"linux_{mode}.x86_64"
+    with zipfile.ZipFile(DIST / "templates.zip", "a", zipfile.ZIP_DEFLATED, compresslevel=2) as bundle:
+        bundle.write(native, name)
+        if windows:
+            wrapper = native.with_suffix(".console.exe")
+            check_binary(wrapper, True, False)
+            bundle.write(wrapper, f"windows_{mode}_x86_64.console.exe")
+            if mode == "debug":
+                for dll in DLLS:
+                    bundle.write(native.parent / f"{dll}.dll", f"{dll}.x86_64.dll")
+
+
+def check_bundle(archive):
+    expected = [f"{dll}.x86_64.dll" for dll in DLLS]
+    for mode in ("debug", "release"):
+        expected.extend([f"linux_{mode}.x86_64", f"windows_{mode}_x86_64.exe",
+                         f"windows_{mode}_x86_64.console.exe"])
+    with zipfile.ZipFile(archive) as bundle:
+        if sorted(bundle.namelist()) != sorted(expected) or bundle.testzip():
+            raise ValueError("Invalid export template archive")
+
+
 def package(rid, native, archive):
     spec = BASE["platforms"][rid]
     with tempfile.TemporaryDirectory() as temp:
@@ -68,7 +112,15 @@ def package(rid, native, archive):
             shutil.copy2(native.with_suffix(".console.exe"), editor.with_name(editor.stem + "_console.exe"))
         if rid.startswith("osx"):
             subprocess.run(["codesign", "--force", "--deep", "--sign", "-", root / folder], check=True)
-        smoke(editor)
+        if rid in ("linux-x64", "win-x64"):
+            check_binary(editor, rid == "win-x64")
+            if rid == "linux-x64":
+                subprocess.run(["qemu-x86_64", "-L", "/usr/x86_64-linux-gnu", editor, "--version"],
+                               check=True, timeout=90)
+            else:
+                check_binary(native.with_suffix(".console.exe"), True, False)
+        else:
+            smoke(editor)
         DIST.mkdir(exist_ok=True)
         shutil.make_archive(str(DIST / rid), "zip", root, folder)
 
@@ -81,7 +133,17 @@ def manifest(tag, repository):
     sums = []
     mac = match.group(1)
     targets = (mac,) if mac else ("linux-x64", "linux-arm64", "win-x64")
-    if {p.stem for p in DIST.glob("*.zip")} != set(targets):
+    expected = set(targets)
+    if not mac:
+        expected.add("templates")
+        archive = DIST / "templates.zip"
+        if not archive.is_file():
+            raise ValueError("Missing patched export templates")
+        check_bundle(archive)
+        checksum = digest(archive)
+        release["templates"] = dict(asset=archive.name, sha512=checksum)
+        sums.append(f"{checksum}  {archive.name}\n")
+    if {p.stem for p in DIST.glob("*.zip")} != expected:
         raise ValueError(f"Expected exactly these editor archives for {tag}: {targets}")
     for rid in targets:
         spec = BASE["platforms"][rid]
