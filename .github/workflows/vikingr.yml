@@ -18,7 +18,8 @@ jobs:
         include:
           - {rid: linux-x64, runner: ubuntu-24.04, platform: linuxbsd, arch: x86_64}
           - {rid: linux-arm64, runner: ubuntu-24.04-arm, platform: linuxbsd, arch: arm64}
-          - {rid: win-x64, runner: windows-2022, platform: windows, arch: x86_64, ext: .exe}
+          # Godot 4.8 ships ANGLE built with MSVC 19.51 and requires the VS 2026 STL.
+          - {rid: win-x64, runner: windows-2025-vs2026, platform: windows, arch: x86_64, ext: .exe, flags: "msvc_version=14.5"}
           - {rid: osx-x64, runner: macos-15-intel, platform: macos, arch: x86_64, flags: 'metal=no'}
           - {rid: osx-arm64, runner: macos-15, platform: macos, arch: arm64}
     steps:
