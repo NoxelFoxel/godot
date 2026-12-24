@@ -14,15 +14,22 @@ git push origin refs/tags/4.8-stable-vikingr.1
 ```
 
 Increment the final number for each release. Keep published tags and assets immutable.
-Ordinary branch pushes skip Godot's full upstream build matrix. The [release workflow](../../.github/workflows/vikingr.yml)
-runs on version tags. It builds native Linux and macOS x64 and arm64 editors and Windows x64.
+Ordinary branch pushes skip Godot's full upstream build matrix. The [Windows and Linux workflow](../../.github/workflows/vikingr.yml)
+and [macOS workflow](../../.github/workflows/vikingr-macos.yml) start independently on the same numbered tag.
+Both use the [shared build and publish workflow](../../.github/workflows/vikingr-release.yml).
 Each job verifies the official .NET ZIP against [base.json](base.json), replaces the editor,
 and checks C# registration and the SDFGI method headlessly. Windows also replaces the console
 wrapper. macOS uses an ad hoc signature. These are editor builds only.
 
-All five jobs must pass before publication. Download the release's engine.json into the
-Vikingr game repository at Code/Tools/Launcher/engine.json, review the repository, tag and
-SHA512SUMS, then commit that pin. The workflow only writes to the engine fork.
+Windows x64 and both Linux architectures publish together under the numbered tag with
+`engine.json`. Each Mac publishes independently using a tag created automatically at the
+same commit with an `-osx-x64` or `-osx-arm64` suffix and a corresponding
+`engine-osx-x64.json` or `engine-osx-arm64.json` manifest. The Mac releases leave
+GitHub's latest release selection to Windows and Linux.
+
+Review each release's manifest and SHA512SUMS, then copy the manifest to the same filename
+under Code/Tools/Launcher in Vikingr and commit it. Leave pins for unavailable releases
+unchanged. Retry failed Mac jobs in the macOS workflow without retagging the main release.
 
 For local testing with Python 3.11+ and a compiled Linux editor, run from the engine root.
 

@@ -74,11 +74,17 @@ def package(rid, native, archive):
 
 
 def manifest(tag, repository):
-    if not re.fullmatch(r"4\.8-stable-vikingr\.[1-9][0-9]*", tag):
+    match = re.fullmatch(r"4\.8-stable-vikingr\.[1-9][0-9]*(?:-(osx-x64|osx-arm64))?", tag)
+    if not match:
         raise ValueError("Expected a release tag such as 4.8-stable-vikingr.1")
     release = {"repository": repository, "tag": tag, "platforms": {}}
     sums = []
-    for rid, spec in BASE["platforms"].items():
+    mac = match.group(1)
+    targets = (mac,) if mac else ("linux-x64", "linux-arm64", "win-x64")
+    if {p.stem for p in DIST.glob("*.zip")} != set(targets):
+        raise ValueError(f"Expected exactly these editor archives for {tag}: {targets}")
+    for rid in targets:
+        spec = BASE["platforms"][rid]
         archive = DIST / f"{rid}.zip"
         with zipfile.ZipFile(archive) as package_zip:
             package_zip.getinfo(spec["executable"])
@@ -86,7 +92,8 @@ def manifest(tag, repository):
         release["platforms"][rid] = dict(asset=archive.name, executable=spec["executable"], sha512=checksum)
         sums.append(f"{checksum}  {archive.name}\n")
     (DIST / "SHA512SUMS").write_text("".join(sums))
-    (DIST / "engine.json").write_text(json.dumps(release, indent=2) + "\n")
+    pin = f"engine-{mac}.json" if mac else "engine.json"
+    (DIST / pin).write_text(json.dumps(release, indent=2) + "\n")
 
 
 if __name__ == "__main__":

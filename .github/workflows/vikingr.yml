@@ -1,98 +1,21 @@
-name: Vikingr .NET editors
+name: Vikingr Windows and Linux editors
 on:
   push:
     tags: ['4.8-stable-vikingr.[0-9]+']
 
 permissions:
-  contents: read
+  contents: write
 
-concurrency: vikingr-${{ github.ref }}
+concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  editor:
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {rid: linux-x64, runner: ubuntu-24.04, platform: linuxbsd, arch: x86_64}
-          - {rid: linux-arm64, runner: ubuntu-24.04-arm, platform: linuxbsd, arch: arm64}
-          # Godot 4.8 ships ANGLE built with MSVC 19.51 and requires the VS 2026 STL.
-          - {rid: win-x64, runner: windows-2025-vs2026, platform: windows, arch: x86_64, ext: .exe, flags: "msvc_version=14.5"}
-          - {rid: osx-x64, runner: macos-15-intel, platform: macos, arch: x86_64, flags: 'metal=no'}
-          - {rid: osx-arm64, runner: macos-26, platform: macos, arch: arm64}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/godot-deps
-        with:
-          python-version: '3.13'
-          python-arch: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '10.0.x'
-      - if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwayland-bin libxkbcommon-dev libfontconfig1-dev
-      # Keep Vulkan on both Macs. Intel has no native Metal backend in Godot 4.8.
-      - name: Install static MoltenVK
-        if: runner.os == 'macOS'
-        id: moltenvk
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 -o MoltenVK.tar https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.2/MoltenVK-macos.tar
-          echo 'f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e  MoltenVK.tar' | shasum -a 256 -c -
-          sdk="$RUNNER_TEMP/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
-          tar -xf MoltenVK.tar
-          lipo "$sdk/macos-arm64_x86_64/libMoltenVK.a" -verify_arch x86_64 arm64
-          echo "flags=vulkan=yes vulkan_sdk_path=\"$sdk\"" >> "$GITHUB_OUTPUT"
-      - if: runner.os == 'Windows'
-        run: python misc/scripts/install_d3d12_sdk_windows.py
-      - if: runner.os != 'Linux'
-        run: python misc/scripts/install_angle.py
-      - run: python misc/scripts/install_accesskit.py
-      - name: Compile editor
-        env:
-          BUILD_NAME: vikingr
-          PYTHONIOENCODING: utf8
-        run: >-
-          scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=editor
-          module_mono_enabled=yes optimize=speed_trace debug_symbols=no ${{ matrix.flags }}
-          ${{ steps.moltenvk.outputs.flags }}
-      - name: Package and smoke test
-        run: >-
-          python misc/vikingr/release.py package ${{ matrix.rid }}
-          bin/godot.${{ matrix.platform }}.editor.${{ matrix.arch }}.mono${{ matrix.ext }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: editor-${{ matrix.rid }}
-          path: dist/${{ matrix.rid }}.zip
-          compression-level: 0
-          if-no-files-found: error
-
-  publish:
-    needs: editor
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: editor-*
-          merge-multiple: true
-          path: dist
-      - run: python3 misc/vikingr/release.py manifest "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
-      - name: Publish all editors and launcher pin
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Vikingr Godot $GITHUB_REF_NAME" \
-            --notes "Godot 4.8 .NET editors with SDFGI origin offsets. Built from $GITHUB_SHA. Use engine.json to pin Vikingr."
+  desktop:
+    uses: ./.github/workflows/vikingr-release.yml
+    with:
+      # ANGLE requires the VS 2026 STL on Windows.
+      targets: |
+        [
+          {"rid":"linux-x64","runner":"ubuntu-24.04","platform":"linuxbsd","arch":"x86_64"},
+          {"rid":"linux-arm64","runner":"ubuntu-24.04-arm","platform":"linuxbsd","arch":"arm64"},
+          {"rid":"win-x64","runner":"windows-2025-vs2026","platform":"windows","arch":"x86_64","ext":".exe","flags":"msvc_version=14.5"}
+        ]
